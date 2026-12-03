@@ -7,6 +7,7 @@ import matplotlib.cm
 import matplotlib.pyplot
 import mahotas
 import centriole.cpmorphology
+import centriole.propagate
 from typing import Optional, Literal, Tuple, Union, List, Dict, Any
 from cellprofiler_library.types import ImageAnyMask, ObjectLabel, ImageColor, ImageGrayscale, Image2DGrayscale, Image2DGrayscaleMask, ImageBinary, ImageAny, Image2DBinary
 from cellprofiler_library.functions.image_processing import crop_image_similarly, ObjectSegmentation, StructuringElement

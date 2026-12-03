@@ -2,6 +2,8 @@ import warnings
 
 import numpy
 import centriole
+import centriole.filter
+import centriole.kirsch
 from pydantic import Field, validate_call, ConfigDict
 from typing import Annotated, Optional
 from ..functions.image_processing import (

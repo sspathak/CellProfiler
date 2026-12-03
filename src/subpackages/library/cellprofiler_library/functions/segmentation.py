@@ -3,6 +3,7 @@ import numpy as np
 from numpy.random.mtrand import RandomState
 import scipy.sparse
 import centriole.index
+import centriole.outline
 from typing import Tuple
 from numpy.typing import NDArray
 from ..types import ObjectLabel, ObjectSegmentation

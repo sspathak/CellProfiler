@@ -3,6 +3,7 @@ import skimage
 import scipy
 import centriole
 import centriole.propagate
+import centriole.cpmorphology
 from typing import Annotated, Optional, Union, Tuple
 from pydantic import validate_call, ConfigDict, Field
 from cellprofiler_library.types import Image2DGrayscale, Image2DGrayscaleMask, ObjectSegmentation, ImageGrayscale, ImageGrayscaleMask

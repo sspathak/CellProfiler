@@ -25,6 +25,7 @@ from functools import reduce
 from operator import add
 from numpy.typing import NDArray
 from centriole.cpmorphology import fixup_scipy_ndimage_result as fix
+import centriole.otsu
 from typing import Any, Optional, Tuple, Callable, Union, List, cast, Dict, TypeVar
 from skimage.restoration import denoise_bilateral
 from skimage.feature import peak_local_max
