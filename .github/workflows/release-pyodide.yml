@@ -10,7 +10,6 @@ on:
   push:
     branches:
       - pyodide
-      - pyodide-314
     tags:
       - 'v*'
   workflow_dispatch:
