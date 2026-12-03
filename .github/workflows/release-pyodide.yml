@@ -1,0 +1,96 @@
+name: Release Pyodide Wheels
+
+# Builds the wheels needed to run cellprofiler-library in Pyodide:
+#   - centriole: compiled (Cython/C++) -> pyemscripten wasm32 wheel via pyodide-build
+#   - cellprofiler-library: pure Python -> py3-none-any wheel
+# Both are smoke-tested in a Pyodide virtual environment before upload.
+# The mahotas WASM wheel is built separately (sspathak/mahotas-pyodide).
+
+on:
+  push:
+    branches:
+      - pyodide
+      - pyodide-314
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  PYODIDE_VERSION: "314.0.8"
+  PYTHON_VERSION: "3.14"
+  PYODIDE_BUILD_VERSION: "0.39.4"
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to create GitHub Releases and upload assets
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # setuptools-scm needs tags/history for the version
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build "pyodide-build==${PYODIDE_BUILD_VERSION}"
+
+      - name: Install Pyodide cross-build environment and Emscripten
+        run: |
+          pyodide xbuildenv install "${PYODIDE_VERSION}"
+          pyodide xbuildenv install-emscripten
+
+      - name: Build centriole WASM wheel
+        working-directory: src/subpackages/centriole/
+        run: pyodide build -o dist .
+
+      - name: Build cellprofiler-library pure-Python wheel
+        working-directory: src/subpackages/library/
+        run: python -m build --wheel -o dist .
+
+      - name: Test wheels in Pyodide
+        run: |
+          pyodide venv .venv-pyodide
+          .venv-pyodide/bin/pip install pytest scikit-image scikit-learn tifffile matplotlib pydantic packaging deprecation
+          .venv-pyodide/bin/pip install src/subpackages/centriole/dist/*.whl
+          # mahotas WASM wheel comes from the GitHub Pages wheel host
+          MAHOTAS_URL=$(grep -oE 'mahotas @ [^ ;"]+' src/subpackages/library/pyproject.toml | cut -d' ' -f3)
+          .venv-pyodide/bin/pip install "$MAHOTAS_URL"
+          .venv-pyodide/bin/pip install --no-deps src/subpackages/library/dist/*.whl
+          mkdir -p /tmp/pyodide-tests && cp -r tests/centriole tests/library /tmp/pyodide-tests/
+          cd /tmp/pyodide-tests && "$GITHUB_WORKSPACE/.venv-pyodide/bin/python" -m pytest centriole library -q -p no:cacheprovider
+
+      - name: Collect wheels
+        run: |
+          mkdir -p wheelhouse
+          cp src/subpackages/centriole/dist/*.whl src/subpackages/library/dist/*.whl wheelhouse/
+          ls -la wheelhouse
+
+      # Always upload the wheels as a workflow artifact (available on branch pushes too)
+      - name: Upload wheels as CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pyodide-wheels
+          path: wheelhouse/*.whl
+
+      # On a tag push: create a GitHub Release and attach the wheels
+      - name: Create GitHub Release and upload wheels
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "cellprofiler-library ${{ github.ref_name }} (Pyodide)"
+          generate_release_notes: true
+          files: wheelhouse/*.whl
